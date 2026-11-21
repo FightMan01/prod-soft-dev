@@ -11,3 +11,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(HEAT_BUILD_TESTS "Build unit tests" ON)
+
+add_library(heat_core src/problem.cpp)
+target_include_directories(heat_core PUBLIC include)
+target_compile_options(heat_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(HEAT_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
