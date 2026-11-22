@@ -12,7 +12,7 @@ endif()
 
 option(HEAT_BUILD_TESTS "Build unit tests" ON)
 
-add_library(heat_core src/problem.cpp src/solver.cpp src/jacobi.cpp)
+add_library(heat_core src/problem.cpp src/solver.cpp src/jacobi.cpp src/cg.cpp)
 target_include_directories(heat_core PUBLIC include)
 target_compile_options(heat_core PRIVATE -Wall -Wextra -Wpedantic)
 
