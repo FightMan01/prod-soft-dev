@@ -8,7 +8,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(heat_tests problem_test.cpp jacobi_test.cpp cg_test.cpp observer_test.cpp)
+add_executable(heat_tests problem_test.cpp jacobi_test.cpp cg_test.cpp observer_test.cpp solver_observer_test.cpp)
 target_link_libraries(heat_tests PRIVATE heat_core GTest::gtest_main)
 
 include(GoogleTest)

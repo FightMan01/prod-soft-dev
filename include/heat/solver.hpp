@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstddef>
+#include <vector>
 
 #include "heat/field.hpp"
+#include "heat/observer.hpp"
 #include "heat/problem.hpp"
 
 namespace heat {
@@ -22,6 +24,18 @@ class Solver {
 public:
     virtual ~Solver() = default;
     virtual SolveResult solve(const Problem& problem, Field& temperature) = 0;
+
+    void addObserver(Observer& observer) { observers_.push_back(&observer); }
+
+protected:
+    void notify(std::size_t iteration, double residual) {
+        for (Observer* observer : observers_) {
+            observer->onIteration(iteration, residual);
+        }
+    }
+
+private:
+    std::vector<Observer*> observers_;
 };
 
 double residualNorm(const Problem& problem, const Field& temperature);

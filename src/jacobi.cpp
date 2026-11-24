@@ -26,6 +26,7 @@ SolveResult JacobiSolver::solve(const Problem& p, Field& t) {
         std::swap(t, next);
         ++result.iterations;
         result.residual = residualNorm(p, t);
+        notify(result.iterations, result.residual);
     }
 
     result.converged = result.residual <= settings_.tolerance;

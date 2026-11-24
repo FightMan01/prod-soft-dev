@@ -63,6 +63,7 @@ SolveResult CgSolver::solve(const Problem& p, Field& t) {
         }
         rr = rrNext;
         ++result.iterations;
+        notify(result.iterations, std::sqrt(rr));
     }
 
     result.residual = residualNorm(p, t);
