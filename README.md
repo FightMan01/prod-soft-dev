@@ -73,7 +73,7 @@ switch to.
 `solve(problem, temperature)` method. `JacobiSolver` and `CgSolver` are the two
 concrete strategies. Jacobi is simple and needs thousands of iterations on the
 sample plate; conjugate gradient needs about seventy. Callers only see
-`Solver`, so the command line, the tests and the factory switch method without
+`Solver`, so the command line, the tests and the catalog switch method without
 any `if` on the algorithm. The tests run the same properties against both
 strategies and compare their results.
 
@@ -83,18 +83,26 @@ strategies and compare their results.
 residual)`. A solver keeps a list of observers and notifies them after every
 iteration, so the solvers do not know who is listening. `ResidualHistory`
 records the convergence curve for tests, and the command line attaches a small
-printer for `--progress`. Adding a log file or a convergence plot means writing
-another observer, not touching the solvers.
+printer for `--progress`. Observers attach with `addObserver` and detach with
+`removeObserver`. Adding a log file or a convergence plot means writing another
+observer, not touching the solvers.
 
-### Factory: building by name
+### Factory Method: building by name
 
-`makeSolver`, `makeReader` and `makeWriter` (`include/heat/factory.hpp`) turn
-the strings from the command line into `Solver`, `ProblemReader` and
-`ResultWriter` objects and reject unknown names with a message that lists the
-valid ones. `main` depends only on the three interfaces and never names a
-concrete class. The reader and writer interfaces are the second and third
-families the factory serves: `AscReader` is the only input format today, while
-`CsvWriter` and `VtkWriter` are interchangeable outputs.
+`SolverFactory`, `ReaderFactory` and `WriterFactory` are the abstract creators,
+each with a virtual `create()` that returns a `Solver`, `ProblemReader` or
+`ResultWriter`. The concrete creators are `JacobiSolverFactory`,
+`CgSolverFactory`, `AscReaderFactory`, `CsvWriterFactory` and
+`VtkWriterFactory`. `Catalog` (`include/heat/catalog.hpp`) maps the names from
+the command line to creators and rejects unknown names with a message that
+lists the valid ones; `defaultCatalog()` registers everything the program
+ships with. `main` works only with the abstract creators and never names a
+concrete class.
+
+The design is open for extension and closed for modification. A new solver is a
+new `Solver` subclass plus a new `SolverFactory` registered with
+`catalog.registerSolver`, and no existing library code changes.
+`tests/catalog_test.cpp` shows this with a factory defined inside the test.
 
 ## Layout
 
@@ -112,13 +120,16 @@ families the factory serves: `AscReader` is the only input format today, while
 | `observer.hpp` | Observer interface and `ResidualHistory` |
 | `reader.hpp`, `asc_reader.cpp` | input parsing |
 | `writer.hpp`, `csv_writer.cpp`, `vtk_writer.cpp` | output formats |
-| `factory.hpp`, `factory.cpp` | Factory functions |
+| `solver_factory.*` | solver creators (Factory Method) |
+| `io_factory.*` | reader and writer creators (Factory Method) |
+| `catalog.*` | name to creator registry, `defaultCatalog()` |
 | `main.cpp` | command line program |
 
 ## Tests
 
 `ctest` runs the GoogleTest suites (one per area: problem model, both solvers,
-observers, reader errors, writers, factory, analytic properties) and two
+observers, reader errors, writers, solver factories, catalog, analytic
+properties) and two
 command line smoke tests. The analytic tests check things with known answers:
 uniform walls give a uniform field, the maximum principle holds without a
 source, a symmetric source gives a symmetric field, and a quadratic profile has
