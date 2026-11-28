@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <vector>
 
@@ -26,6 +27,10 @@ public:
     virtual SolveResult solve(const Problem& problem, Field& temperature) = 0;
 
     void addObserver(Observer& observer) { observers_.push_back(&observer); }
+
+    void removeObserver(Observer& observer) {
+        observers_.erase(std::remove(observers_.begin(), observers_.end(), &observer), observers_.end());
+    }
 
 protected:
     void notify(std::size_t iteration, double residual) {
