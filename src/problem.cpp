@@ -8,10 +8,10 @@ void Problem::validate() const {
     if (nx < 3 || ny < 3) {
         throw std::invalid_argument("grid needs at least 3 nodes in each direction");
     }
-    if (width <= 0.0 || height <= 0.0) {
+    if (!(width > 0.0) || !(height > 0.0)) {
         throw std::invalid_argument("domain size must be positive");
     }
-    if (conductivity <= 0.0) {
+    if (!(conductivity > 0.0)) {
         throw std::invalid_argument("conductivity must be positive");
     }
 }

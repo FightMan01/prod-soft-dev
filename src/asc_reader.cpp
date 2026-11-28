@@ -1,5 +1,6 @@
 #include "heat/reader.hpp"
 
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -20,7 +21,7 @@ double parseNumber(std::size_t lineNumber, const std::string& key, const std::st
     } catch (const std::exception&) {
         fail(lineNumber, "bad number for " + key + ": " + text);
     }
-    if (used != text.size()) {
+    if (used != text.size() || !std::isfinite(value) || text.find_first_of("xX") != std::string::npos) {
         fail(lineNumber, "bad number for " + key + ": " + text);
     }
     return value;

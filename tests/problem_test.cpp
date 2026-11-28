@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <limits>
 #include <stdexcept>
 
 #include "heat/problem.hpp"
@@ -50,4 +51,19 @@ TEST(Problem, InitialGuessCarriesBoundaryValues) {
     EXPECT_EQ(t(2, 0), 30.0);
     EXPECT_EQ(t(2, 3), 40.0);
     EXPECT_EQ(t(2, 2), 0.0);
+}
+
+TEST(Problem, RejectsNanDimensionsAndConductivity) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    Problem p;
+    p.nx = 5;
+    p.ny = 5;
+    p.width = nan;
+    EXPECT_THROW(p.validate(), std::invalid_argument);
+    p.width = 1.0;
+    p.height = nan;
+    EXPECT_THROW(p.validate(), std::invalid_argument);
+    p.height = 1.0;
+    p.conductivity = nan;
+    EXPECT_THROW(p.validate(), std::invalid_argument);
 }

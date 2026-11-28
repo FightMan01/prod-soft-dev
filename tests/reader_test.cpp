@@ -106,3 +106,27 @@ TEST(AscReaderErrors, EmptyInputGivesDefaultProblem) {
     EXPECT_EQ(p.nx, defaults.nx);
     EXPECT_EQ(p.ny, defaults.ny);
 }
+
+TEST(AscReaderErrors, NanIsRejected) {
+    EXPECT_NE(failureOf("width nan\n").find("bad number for width"), std::string::npos);
+}
+
+TEST(AscReaderErrors, InfinityIsRejected) {
+    EXPECT_NE(failureOf("source inf\n").find("bad number for source"), std::string::npos);
+    EXPECT_NE(failureOf("left -infinity\n").find("bad number for left"), std::string::npos);
+}
+
+TEST(AscReaderErrors, OverflowingValueIsRejected) {
+    EXPECT_NE(failureOf("conductivity 1e999\n").find("bad number for conductivity"), std::string::npos);
+}
+
+TEST(AscReaderErrors, HexadecimalIsRejected) {
+    EXPECT_NE(failureOf("nx 0x10\n").find("bad number for nx"), std::string::npos);
+}
+
+TEST(AscReader, StillAcceptsExponentNotation) {
+    std::istringstream in("source 2.5e1\nleft -1E2\n");
+    Problem p = AscReader().read(in);
+    EXPECT_DOUBLE_EQ(p.source, 25.0);
+    EXPECT_DOUBLE_EQ(p.boundary.left, -100.0);
+}
