@@ -22,7 +22,7 @@ skip GoogleTest and the test targets.
 
     ./build/heat examples/plate.asc
     ./build/heat examples/plate.asc --solver jacobi --format vtk --output plate.vtk
-    ./build/heat examples/hot_spot.asc --progress
+    ./build/heat examples/hot_spot.asc --solver jacobi --progress --output hot_spot.csv
 
 Options:
 

@@ -106,8 +106,6 @@ int main(int argc, char** argv) {
         heat::Problem problem = reader->read(input);
         problem.validate();
 
-        heat::ResidualHistory history;
-        solver->addObserver(history);
         ProgressPrinter printer(100);
         if (options.progress) {
             solver->addObserver(printer);
