@@ -16,7 +16,14 @@ add_library(heat_core src/problem.cpp src/solver.cpp src/jacobi.cpp src/cg.cpp s
 target_include_directories(heat_core PUBLIC include)
 target_compile_options(heat_core PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(heat src/main.cpp)
+target_link_libraries(heat PRIVATE heat_core)
+target_compile_options(heat PRIVATE -Wall -Wextra -Wpedantic)
+
 if(HEAT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+  add_test(NAME cli_plate COMMAND heat ${CMAKE_SOURCE_DIR}/examples/plate.asc --format vtk --output ${CMAKE_BINARY_DIR}/plate.vtk)
+  add_test(NAME cli_rejects_unknown_solver COMMAND heat ${CMAKE_SOURCE_DIR}/examples/plate.asc --solver multigrid)
+  set_tests_properties(cli_rejects_unknown_solver PROPERTIES WILL_FAIL TRUE)
 endif()
