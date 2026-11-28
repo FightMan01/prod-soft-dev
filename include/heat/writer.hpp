@@ -18,4 +18,9 @@ public:
     void write(const Problem& problem, const Field& temperature, std::ostream& out) override;
 };
 
+class VtkWriter : public ResultWriter {
+public:
+    void write(const Problem& problem, const Field& temperature, std::ostream& out) override;
+};
+
 }

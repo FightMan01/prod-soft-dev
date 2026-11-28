@@ -63,3 +63,39 @@ TEST(CsvWriter, RowsRunAlongXBeforeY) {
     std::string text = render(p, t);
     EXPECT_EQ(text.find("x,y,temperature\n0,0,0\n1,0,0\n2,0,0\n0,1,0\n"), 0u);
 }
+
+namespace {
+
+std::string renderVtk(const Problem& p, const Field& t) {
+    std::ostringstream out;
+    heat::VtkWriter().write(p, t, out);
+    return out.str();
+}
+
+}
+
+TEST(VtkWriter, DeclaresLegacyAsciiStructuredPoints) {
+    Problem p = tinyPlate();
+    Field t(p.nx, p.ny);
+    std::string text = renderVtk(p, t);
+    EXPECT_EQ(text.rfind("# vtk DataFile Version 3.0\n", 0), 0u);
+    EXPECT_NE(text.find("\nASCII\nDATASET STRUCTURED_POINTS\n"), std::string::npos);
+}
+
+TEST(VtkWriter, WritesDimensionsAndSpacing) {
+    Problem p = tinyPlate();
+    Field t(p.nx, p.ny);
+    std::string text = renderVtk(p, t);
+    EXPECT_NE(text.find("DIMENSIONS 3 3 1\n"), std::string::npos);
+    EXPECT_NE(text.find("SPACING 1 1 1\n"), std::string::npos);
+    EXPECT_NE(text.find("POINT_DATA 9\n"), std::string::npos);
+}
+
+TEST(VtkWriter, ValuesFollowLookupTableInRowMajorOrder) {
+    Problem p = tinyPlate();
+    Field t(p.nx, p.ny);
+    t(1, 0) = 7.5;
+    t(0, 1) = 9.0;
+    std::string text = renderVtk(p, t);
+    EXPECT_NE(text.find("LOOKUP_TABLE default\n0\n7.5\n0\n9\n"), std::string::npos);
+}
