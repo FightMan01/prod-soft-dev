@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "heat/factory.hpp"
+#include "heat/catalog.hpp"
 #include "heat/observer.hpp"
 
 namespace {
@@ -99,9 +99,10 @@ int main(int argc, char** argv) {
             throw std::runtime_error("cannot open " + options.inputPath);
         }
 
-        auto reader = heat::makeReader("asc");
-        auto solver = heat::makeSolver(options.solver, options.settings);
-        auto writer = heat::makeWriter(options.format);
+        const heat::Catalog catalog = heat::defaultCatalog();
+        auto reader = catalog.reader("asc").create();
+        auto solver = catalog.solver(options.solver).create(options.settings);
+        auto writer = catalog.writer(options.format).create();
 
         heat::Problem problem = reader->read(input);
         problem.validate();

@@ -2,12 +2,16 @@
 
 #include <algorithm>
 
-#include "heat/factory.hpp"
+#include "heat/catalog.hpp"
 
 using heat::Field;
 using heat::Problem;
 
 namespace {
+
+std::unique_ptr<heat::Solver> solverNamed(const char* name) {
+    return heat::defaultCatalog().solver(name).create({});
+}
 
 Problem plate(std::size_t nx, std::size_t ny) {
     Problem p;
@@ -26,7 +30,7 @@ TEST_P(AnalyticSolvers, UniformWallsGiveUniformField) {
     Problem p = plate(13, 9);
     p.boundary.left = p.boundary.right = p.boundary.bottom = p.boundary.top = 37.5;
     Field t = p.initialGuess();
-    auto result = heat::makeSolver(GetParam())->solve(p, t);
+    auto result = solverNamed(GetParam())->solve(p, t);
     EXPECT_TRUE(result.converged);
     for (double value : t.values()) {
         EXPECT_NEAR(value, 37.5, 1e-6);
@@ -40,7 +44,7 @@ TEST_P(AnalyticSolvers, SourceFreePlateObeysMaximumPrinciple) {
     p.boundary.bottom = 30.0;
     p.boundary.top = 55.0;
     Field t = p.initialGuess();
-    EXPECT_TRUE(heat::makeSolver(GetParam())->solve(p, t).converged);
+    EXPECT_TRUE(solverNamed(GetParam())->solve(p, t).converged);
     for (double value : t.values()) {
         EXPECT_GE(value, 10.0 - 1e-6);
         EXPECT_LE(value, 90.0 + 1e-6);
@@ -51,7 +55,7 @@ TEST_P(AnalyticSolvers, SourceWithColdWallsIsSymmetricBothWays) {
     Problem p = plate(13, 11);
     p.source = 40.0;
     Field t = p.initialGuess();
-    EXPECT_TRUE(heat::makeSolver(GetParam())->solve(p, t).converged);
+    EXPECT_TRUE(solverNamed(GetParam())->solve(p, t).converged);
     for (std::size_t j = 0; j < p.ny; ++j) {
         for (std::size_t i = 0; i < p.nx; ++i) {
             EXPECT_NEAR(t(i, j), t(p.nx - 1 - i, j), 1e-5);
