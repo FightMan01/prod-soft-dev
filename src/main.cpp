@@ -1,10 +1,11 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
-#include "heat/catalog.hpp"
+#include "heat/facade.hpp"
 #include "heat/observer.hpp"
 
 namespace {
@@ -100,32 +101,29 @@ int main(int argc, char** argv) {
         }
 
         const heat::Catalog catalog = heat::defaultCatalog();
-        auto reader = catalog.reader("asc").create();
-        auto solver = catalog.solver(options.solver).create(options.settings);
-        auto writer = catalog.writer(options.format).create();
+        const heat::HeatFacade facade(catalog);
 
-        heat::Problem problem = reader->read(input);
-        problem.validate();
+        heat::RunOptions run;
+        run.solver = options.solver;
+        run.format = options.format;
+        run.settings = options.settings;
 
         ProgressPrinter printer(100);
-        if (options.progress) {
-            solver->addObserver(printer);
-        }
-
-        heat::Field temperature = problem.initialGuess();
-        const heat::SolveResult result = solver->solve(problem, temperature);
+        std::ostringstream rendered;
+        const heat::SolveResult result =
+            facade.run(input, rendered, run, options.progress ? &printer : nullptr);
 
         std::cerr << options.solver << ": " << result.iterations << " iterations, residual "
                   << result.residual << (result.converged ? "" : " (not converged)") << '\n';
 
         if (options.outputPath.empty()) {
-            writer->write(problem, temperature, std::cout);
+            std::cout << rendered.str();
         } else {
             std::ofstream output(options.outputPath);
             if (!output) {
                 throw std::runtime_error("cannot write " + options.outputPath);
             }
-            writer->write(problem, temperature, output);
+            output << rendered.str();
         }
         return result.converged ? EXIT_SUCCESS : 2;
     } catch (const std::exception& error) {
