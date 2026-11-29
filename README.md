@@ -62,10 +62,39 @@ decimal numbers.
 `csv` writes `x,y,temperature` with one row per node. `vtk` writes a legacy
 ASCII `STRUCTURED_POINTS` file that ParaView opens directly.
 
+## Design
+
+```mermaid
+flowchart LR
+    main --> Facade["HeatFacade"]
+    Facade --> Catalog
+    Catalog --> RF["ReaderFactory"]
+    Catalog --> SF["SolverFactory"]
+    Catalog --> WF["WriterFactory"]
+    RF --> AscReader
+    SF --> Jacobi["JacobiSolver"]
+    SF --> CG["CgSolver"]
+    WF --> Csv["CsvWriter"]
+    WF --> Vtk["VtkWriter"]
+    Jacobi -. notifies .-> Observer
+    CG -. notifies .-> Observer
+```
+
+| Pattern | Where | What it solves |
+| --- | --- | --- |
+| Strategy | `Solver`, `JacobiSolver`, `CgSolver` | the solution method is swappable without touching callers |
+| Observer | `Observer`, `ResidualHistory`, `Solver::addObserver` | progress and convergence data without coupling solvers to output |
+| Factory Method | `SolverFactory`, `ReaderFactory`, `WriterFactory`, `Catalog` | objects are built by name and new variants need no edits to existing code |
+| Facade | `HeatFacade` | one `run` call hides reader, solver and writer wiring from the CLI |
+
+Principles: program to an interface, open/closed (new solvers and formats are
+registered, not edited in), dependency inversion (`main` and the facade see
+only abstract types).
+
 ## Design patterns
 
-Three patterns, each there because the program has a real second variant to
-switch to.
+Four patterns, each there because the program has a real second variant to
+switch to or a real subsystem to hide.
 
 ### Strategy: solvers
 
@@ -104,6 +133,15 @@ new `Solver` subclass plus a new `SolverFactory` registered with
 `catalog.registerSolver`, and no existing library code changes.
 `tests/catalog_test.cpp` shows this with a factory defined inside the test.
 
+### Facade: one entry point
+
+`HeatFacade` (`include/heat/facade.hpp`) exposes `run(input, output, options,
+observer)`. Behind it sit the catalog lookups, parsing, validation, the solve
+and the output formatting. `main` only parses arguments, calls the facade and
+turns the result into an exit code. Because the facade works on streams, its
+tests in `tests/facade_test.cpp` run the whole pipeline in memory with no
+files.
+
 ## Layout
 
     include/heat/   public headers
@@ -123,12 +161,13 @@ new `Solver` subclass plus a new `SolverFactory` registered with
 | `solver_factory.*` | solver creators (Factory Method) |
 | `io_factory.*` | reader and writer creators (Factory Method) |
 | `catalog.*` | name to creator registry, `defaultCatalog()` |
+| `facade.*` | `HeatFacade`, the single entry point used by `main` |
 | `main.cpp` | command line program |
 
 ## Tests
 
 `ctest` runs the GoogleTest suites (one per area: problem model, both solvers,
-observers, reader errors, writers, solver factories, catalog, analytic
+observers, reader errors, writers, solver factories, catalog, facade, analytic
 properties) and two
 command line smoke tests. The analytic tests check things with known answers:
 uniform walls give a uniform field, the maximum principle holds without a
