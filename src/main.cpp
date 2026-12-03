@@ -1,3 +1,11 @@
+/**
+ * @file main.cpp
+ * @brief Command line program: reads a problem file, solves it and writes the result.
+ *
+ * Exit code 0 when the solver converged, 2 when it hit the iteration limit
+ * and 1 on bad arguments or bad input.
+ */
+
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -10,19 +18,34 @@
 
 namespace {
 
+/**
+ * @brief Parsed command line arguments.
+ */
 struct Options {
-    std::string inputPath;
-    std::string outputPath;
-    std::string solver = "cg";
-    std::string format = "csv";
-    heat::SolverSettings settings;
-    bool progress = false;
+    std::string inputPath;          ///< Problem file to read.
+    std::string outputPath;         ///< Output file; empty means stdout.
+    std::string solver = "cg";      ///< Value of --solver.
+    std::string format = "csv";     ///< Value of --format.
+    heat::SolverSettings settings;  ///< Values of --tolerance and --max-iterations.
+    bool progress = false;          ///< True if --progress was given.
 };
 
+/**
+ * @brief Observer that prints the residual to stderr every few iterations.
+ */
 class ProgressPrinter : public heat::Observer {
 public:
+    /**
+     * @brief Creates the printer.
+     * @param every Print on iterations that are a multiple of this; must not be 0.
+     */
     explicit ProgressPrinter(std::size_t every) : every_(every) {}
 
+    /**
+     * @brief Prints the iteration number and residual if the iteration is due.
+     * @param iteration Number of iterations done so far.
+     * @param residual Residual norm after this iteration.
+     */
     void onIteration(std::size_t iteration, double residual) override {
         if (iteration % every_ == 0) {
             std::cerr << "iteration " << iteration << " residual " << residual << '\n';
@@ -33,6 +56,10 @@ private:
     std::size_t every_;
 };
 
+/**
+ * @brief Writes the usage text.
+ * @param out Stream to write to.
+ */
 void printUsage(std::ostream& out) {
     out << "usage: heat <input.asc> [options]\n"
            "  --solver jacobi|cg      solver to use (default cg)\n"
@@ -44,6 +71,14 @@ void printUsage(std::ostream& out) {
            "  --help                  show this text\n";
 }
 
+/**
+ * @brief Returns the value that follows an option and moves past it.
+ * @param argc Argument count from main.
+ * @param argv Argument vector from main.
+ * @param i Index of the option; advanced to the index of its value.
+ * @return The option's value.
+ * @throws std::invalid_argument If the option is the last argument.
+ */
 std::string takeValue(int argc, char** argv, int& i) {
     if (i + 1 >= argc) {
         throw std::invalid_argument(std::string("missing value for ") + argv[i]);
@@ -51,6 +86,16 @@ std::string takeValue(int argc, char** argv, int& i) {
     return argv[++i];
 }
 
+/**
+ * @brief Parses the command line, except --help, which main handles first.
+ * @param argc Argument count from main.
+ * @param argv Argument vector from main.
+ * @return The parsed options.
+ * @throws std::invalid_argument On an unknown option, a missing value, an
+ *         extra positional argument or a missing input file.
+ * @throws std::logic_error If --tolerance or --max-iterations is not a number
+ *         (std::invalid_argument or std::out_of_range from std::stod / std::stoull).
+ */
 Options parseArguments(int argc, char** argv) {
     Options options;
     for (int i = 1; i < argc; ++i) {
@@ -83,6 +128,12 @@ Options parseArguments(int argc, char** argv) {
 
 }
 
+/**
+ * @brief Entry point of the heat command line program.
+ * @param argc Argument count.
+ * @param argv Arguments; see printUsage() for the options.
+ * @return 0 if the solver converged, 2 if it did not, 1 on any error.
+ */
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];

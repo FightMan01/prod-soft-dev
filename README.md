@@ -18,6 +18,17 @@ configure (GoogleTest is fetched with FetchContent).
 Drop `-G Ninja` to use the default generator. Pass `-DHEAT_BUILD_TESTS=OFF` to
 skip GoogleTest and the test targets.
 
+### API documentation
+
+Every public header in `include/heat` and the command line program in
+`src/main.cpp` carry Doxygen comments. With Doxygen installed:
+
+    cmake --build build --target docs
+
+or run `doxygen` from the project root. The HTML ends up in
+`build/docs/html/index.html`. The Doxyfile turns on warnings for undocumented
+members and missing parameter docs; the current headers produce none.
+
 ## Run
 
     ./build/heat examples/plate.asc

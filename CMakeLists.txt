@@ -20,6 +20,14 @@ add_executable(heat src/main.cpp)
 target_link_libraries(heat PRIVATE heat_core)
 target_compile_options(heat PRIVATE -Wall -Wextra -Wpedantic)
 
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+  add_custom_target(docs
+    COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_SOURCE_DIR}/Doxyfile
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT "Generating API documentation with Doxygen")
+endif()
+
 if(HEAT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
